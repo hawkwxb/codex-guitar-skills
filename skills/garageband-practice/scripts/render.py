@@ -16,11 +16,15 @@ beats,den=map(int,d.get("meter","4/4").split("/"))
 capo=int(d.get("capo",0))
 sr=44100
 length=beats*240/den/float(d["bpm"])
+compound = (beats,den)==(6,8)
+unit = d.get("bpm_unit", "dotted_quarter" if compound and "entries" in d else "quarter")
+if unit not in ("quarter","dotted_quarter"): raise ValueError("Invalid bpm_unit")
+if unit=="dotted_quarter": length*=2/3
 if not bars or not 0<=capo<=12 or length<=0: raise ValueError("Check score, capo and tempo")
 if a.grid and a.audio: raise ValueError("Use timestamps for reference audio")
 ts=[(i+1)*length if a.grid else float(b[0]) for i,b in enumerate(bars)]
 ts.append(ts[-1]+float(d.get("last_seconds",length)))
-if ts[0]<0 or not np.all(np.diff(ts)>0): raise ValueError("Bar starts must increase")
+if ts[1]<=0 or not np.all(np.diff(ts)>0): raise ValueError("Bar starts must increase")
 a.out.mkdir(parents=True,exist_ok=True)
 if any(a.out.iterdir()): raise ValueError("Choose an empty folder")
 n=round(sr*(ts[-1]+1.5))
@@ -56,7 +60,9 @@ def clicks(start,dur):
     for j in range(beats):
         at=start+j*dur/beats
         if 0<=at<n/sr:
-            put(click,at,np.sin(2*np.pi*(880 if j else 1260)*z)*np.exp(-65*z)*(.65 if j else 1))
+            hz,level = (1260,1) if not j else (880,.65)
+            if compound and j not in (0,3): hz,level = 650,.32
+            put(click,at,np.sin(2*np.pi*hz*z)*np.exp(-65*z)*level)
 clicks(ts[0]-length,length)
 for t,event in d.get("pickup",[]):
     play(float(t)+(length-float(bars[0][0]) if a.grid else 0),event,"xxxxxx",.2,.7)
@@ -66,7 +72,8 @@ for i,(_,label,name,words,pattern) in enumerate(bars):
     dur=ts[i+1]-ts[i]
     clicks(ts[i],dur)
     root=6-(len(shape)-len(shape.lstrip("x")))
-    seq=pattern.split() or [str(root),*list("4321232")]
+    fingers={(2,4):"323",(3,4):"32123",(6,8):"32123"}.get((beats,den),"4321232")
+    seq=pattern.split() or [str(root),*fingers]
     for j,event in enumerate(seq):
         play(ts[i]+dur*j/len(seq),event,shape,dur/len(seq),.68 if j else 1)
 for name,y,peak in [("02木吉他",g,.32),("03节拍",click,.11)]:

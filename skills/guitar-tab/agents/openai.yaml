@@ -1,4 +1,4 @@
 interface:
   display_name: "吉他扒谱与六线谱"
   short_description: "从用户提供的音乐录音整理新手吉他弹唱六线谱并导出可打印的 PDF"
-  default_prompt: "请用 $guitar-tab 把我上传的录音整理成新手吉他弹唱谱。"
+  default_prompt: "请用 $guitar-tab 把我上传的录音整理成逐字对拍的新手吉他弹唱谱。"

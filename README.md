@@ -4,7 +4,7 @@
 
 | 技能 | 输入 | 输出 |
 | --- | --- | --- |
-| [guitar-tab](skills/guitar-tab/SKILL.md) | 本地音乐录音 | 带和弦图、歌词提示和前奏指法的 A4 六线谱 PDF |
+| [guitar-tab](skills/guitar-tab/SKILL.md) | 本地音乐录音 | 逐字对拍的 A4 六线谱 PDF、曲谱 JSON 和进拍试听 MP3 |
 | [garageband-practice](skills/garageband-practice/SKILL.md) | 曲谱，可附原曲 | 合成吉他、节拍、可选原曲 WAV 分轨，以及 Mac 库乐队工程 |
 
 ## 安装
@@ -26,6 +26,12 @@
 > $garageband-practice 使用刚才的曲谱 JSON 和原曲，创建库乐队跟弹工程，默认静音原曲。
 
 也可以直接上传自己的曲谱，调用第二个技能。没有录音时可按谱面速度生成两轨，预留一小节数拍。
+
+## 弱起和节拍
+
+先根据伴奏确定小节第一拍，再对齐人声。谱面用红字标记进唱位置，试听片段用高音提示第一拍。人声提前进入时，库乐队练习轨仍跟随伴奏的小节线。
+
+两个技能共用曲谱 JSON。用 `entries` 记录进唱小节和提前的八分音符格数。用 `bpm_unit` 指明速度单位，6/8 用 `dotted_quarter`，其余支持的拍号用 `quarter`。6/8 每小节两大拍，节拍轨突出第 1 和第 4 格。
 
 ## 环境与限制
 
