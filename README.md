@@ -4,7 +4,7 @@
 
 | 技能 | 输入 | 输出 |
 | --- | --- | --- |
-| [guitar-tab](skills/guitar-tab/SKILL.md) | 本地音乐录音 | 逐字对拍的 A4 六线谱 PDF、曲谱 JSON 和进拍试听 MP3 |
+| [guitar-tab](skills/guitar-tab/SKILL.md) | 本地音乐录音 | 逐字对拍的 A4 六线谱 PDF、曲谱 JSON、进拍试听 MP3 和离线滚谱网页 |
 | [garageband-practice](skills/garageband-practice/SKILL.md) | 曲谱，可附原曲 | 合成吉他、节拍、可选原曲 WAV 分轨，以及 Mac 库乐队工程 |
 
 ## 安装
@@ -33,9 +33,23 @@
 
 两个技能共用曲谱 JSON。用 `entries` 记录进唱小节和提前的八分音符格数。用 `bpm_unit` 指明速度单位，6/8 用 `dotted_quarter`，其余支持的拍号用 `quarter`。6/8 每小节两大拍，节拍轨突出第 1 和第 4 格。
 
+## 自动滚谱与练习
+
+用浏览器打开生成的 HTML，点「开始」。可选原唱和独立节拍器，拖动滑块调节节拍器音量或滚谱速度（0.5～1.5 倍）。点击小节跳转，空格键暂停或继续，上下方向键调速。蓝绿色短虚线表示延音，方便与汉字「一」区分。
+
+已有同一套技能生成的 PDF 和 JSON 时，可单独生成网页：
+
+```sh
+python3 skills/guitar-tab/scripts/scroll.py score.json score.pdf practice.html
+```
+
+附加 `--audio song.mp3` 可将录音嵌入本地网页。分享前请确认音频和谱面授权。脚本按配套 PDF 的版面切分，不适用于任意 PDF。
+
+开发者：Nicholas Huang 开发
+
 ## 环境与限制
 
-- 推荐 macOS、Python 3、NumPy、ReportLab、FFmpeg（含 ffprobe）和 Poppler（含 pdftoppm）。Python 依赖可在虚拟环境中运行 `python3 -m pip install numpy reportlab` 安装。
+- 推荐 macOS、Python 3、NumPy、ReportLab、Pillow、FFmpeg（含 ffprobe）和 Poppler（含 pdftoppm）。Python 依赖可在虚拟环境中运行 `python3 -m pip install numpy reportlab pillow` 安装。
 - 制谱脚本默认使用 macOS 的 STHeiti Light 字体，其他环境需修改字体路径。库乐队工程需要 Mac、GarageBand 和可操作桌面的 Codex 环境。
 - 音高检测只给出候选音。和弦、歌词和节奏需结合录音校对。伴奏为模拟拨弦音频，不是 MIDI 或录音分离。渲染脚本接收结构化曲谱 JSON，具体格式见各技能说明。
 - 仓库不含歌曲、个人曲谱或工程文件。请只处理有权使用的素材。

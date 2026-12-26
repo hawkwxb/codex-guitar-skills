@@ -27,6 +27,9 @@ for start in range(0,len(bars),24):
  t(297,42,'《%s》  新手吉他弹唱谱'%d["title"],19)
  t(108,65,'原唱  %s    /    标准调弦'%d.get("artist",""),10)
  t(413,65,'夹第 %s 品     %s 拍     %s = %s'%(d["capo"],d.get("meter","4/4"),unit,d["bpm"]),10)
+ c.setFillColorRGB(.06,.34,.33)
+ t(297,16,'开发者：Nicholas Huang 开发',10)
+ c.setFillColorRGB(0,0,0)
  line(32,75,563,75,1)
  for i in range(start,end,4):
   y=133+(i-start)//4*118
@@ -60,7 +63,16 @@ for start in range(0,len(bars),24):
      token=word[j]
      if (n,j) in marks:c.setFillColorRGB(.76,.16,.03)
      for h,letter in enumerate(token):
-      t(X+(h-.5)*step/2 if len(token)==2 else X,y+65,letter,step*.46 if len(token)==2 else 11)
+      cx=X+(h-.5)*step/2 if len(token)==2 else X
+      if letter=='—':
+       c.saveState()
+       c.setStrokeColorRGB(0,.49,.53)
+       width=min(12,step*.8)/len(token)
+       c.setDash(width/5,width/5)
+       line(cx-width/2,y+61,cx+width/2,y+61,.95)
+       c.restoreState()
+      else:
+       t(cx,y+65,letter,step*.46 if len(token)==2 else 11)
      c.setFillColorRGB(0,0,0)
     if ev=='-':continue
     for e in ev.split('+'):
@@ -79,7 +91,7 @@ for start in range(0,len(bars),24):
   if i+4>=end:line(x+121,y,x+121,y+30,1.8)
  t(297,807,'数字从变调夹起算，0 为空弦。h 击弦，p 勾弦。按上方和弦图拨响叉号所在弦。',9)
  line(32,797,563,797)
- t(258,820,'录音听写简化版   /   逐字对拍    — 延音    · 停唱    ？ 存疑    双字各半格    红字标进拍',9)
+ t(258,820,'录音听写简化版   /   逐字对拍    蓝绿虚线表示延音    · 停唱    ？ 存疑    双字各半格    红字标进拍',9)
  t(539,820,str(page)+" / "+str(pages),9,'Helvetica')
  c.showPage()
 c.save()

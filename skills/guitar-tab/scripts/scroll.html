@@ -1,0 +1,92 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>@@TITLE@@ · 滚谱练习</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#eef1ef;color:#153d3b;font:15px system-ui}header,footer{background:white;padding:12px max(12px,calc((100% - 1020px)/2));box-shadow:0 1px 6px #1232;z-index:1}header,.flex,.seek{display:flex;align-items:center;gap:10px}header{justify-content:space-between}strong{font-size:20px}small{color:#53706f}button,select{padding:9px 13px;border:0;border-radius:9px;color:inherit;background:#edf3f1;font:inherit;cursor:pointer}button:hover{background:#d6e8e2}#play{background:#08685f;color:white;min-width:90px}main{overflow:auto;flex:1;scrollbar-width:thin}article{max-width:1040px;margin:auto;padding-bottom:60vh}.row{position:relative;margin:10px 0;background:white;border-radius:8px;overflow:hidden}.row img{display:block;width:100%;cursor:pointer}#mark{position:absolute;top:5%;height:91%;background:#33b59a17;border:1px solid #0b91795c;border-radius:5px;pointer-events:none}#pin{position:absolute;top:38%;height:55%;width:3px;background:#df6325b0;pointer-events:none}input{accent-color:#087369;min-width:0;cursor:pointer}.seek input{flex:1}.seek{font:14px monospace;margin-bottom:10px}.flex{justify-content:center;flex-wrap:wrap}#rate{width:clamp(85px,16vw,210px)}#speed{min-width:50px;font-variant-numeric:tabular-nums}footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}label{display:flex;gap:6px;align-items:center}#hint{text-align:center;color:#567371;font-size:12px;margin-top:7px}@media(max-width:650px){small,#hint{display:none}strong{font-size:16px}button,select{padding:7px 9px;font-size:14px}.flex{gap:6px}header{padding:8px 12px}#play{min-width:68px}.row{margin:5px 0}}@media(max-height:490px){header,#hint{display:none}footer{padding:4px}.seek{margin:0}.flex{gap:4px}button,select{padding:5px 8px}}
+#credit{flex:none;position:sticky;top:0;z-index:5;background:#153d3b;color:white;text-align:center;font:600 16px/34px system-ui;letter-spacing:.3px}
+#metro{accent-color:#08685f}#volume{width:68px}#volume:disabled{opacity:.45}
+@media(max-height:490px){#credit{font-size:13px;line-height:22px}}
+</style>
+<div id="credit">开发者：Nicholas Huang 开发</div><header><div><strong>@@TITLE@@</strong>　<small>夹 @@CAPO@@ 品　·　@@METER@@ 拍</small></div><select id="section" aria-label="跳转段落"></select></header>
+<main id="view"><article>@@ROWS@@</article></main><audio id="music" preload="metadata" @@AUDIO@@></audio>
+<footer><div class="seek"><span id="now">0:00</span><input id="seek" type="range" min="0" step=".01" value="0" aria-label="播放位置"><span id="end"></span></div>
+<div class="flex"><button id="reset">重头</button><button id="play">▶ 开始</button><label id="sound"><input id="voice" type="checkbox" checked>原唱</label><label><input id="metro" type="checkbox">节拍器</label><input id="volume" type="range" min="0" max="100" value="55" disabled aria-label="节拍器音量" title="节拍器音量"><button id="minus" aria-label="减速">−</button><input type="range" id="rate" min=".5" max="1.5" step=".05" value="1" aria-label="滚谱速度"><button id="plus" aria-label="加速">＋</button><button id="speed" title="恢复原速">1.00×</button></div>
+<div id="hint">点击谱面跳转 · 空格暂停或继续 · ↑ ↓ 调速 · 点击倍速恢复原速 · 手动翻谱时暂停</div></footer>
+<script>
+const data=@@DATA@@,ts=data.ts,L=ts.length-1,$=s=>document.getElementById(s),rows=[...document.querySelectorAll('.row')],m=$('music'),v=$('view'),bar=$('seek'),r=$('rate'),sel=$('section'),btn=$('play'),has=m.hasAttribute('src')
+let t=0,total=ts[L],running=false,last=0,follow=true,active=-1
+const mark=document.createElement('div'),pin=document.createElement('div');mark.id='mark';pin.id='pin'
+const clock=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0')
+if(!has)$('sound').style.display='none'
+function duration(){if(has&&isFinite(m.duration))total=m.duration;bar.max=total;$('end').textContent=clock(total)}
+duration();m.onloadedmetadata=duration
+data.labels.forEach((a,i)=>{if(i%4===0)sel.add(new Option(clock(Math.max(0,ts[i]))+' '+(a||'第 '+(i+1)+' 小节'),i))})
+function draw(){
+ let i=0;while(i<L-1&&ts[i+1]<=t)i++
+ let q=Math.floor(i/4),row=rows[q],f=Math.max(0,Math.min(.999,(t-ts[i])/(ts[i+1]-ts[i])))
+ if(active!==i){active=i;row.append(mark,pin);mark.style.left=(43+124*(i%4))/547*100+'%';mark.style.width=124/547*100+'%';sel.selectedIndex=q}
+ pin.style.left=(43+124*(i%4)+124*(Math.floor(f*data.n)+.5)/data.n)/547*100+'%'
+ pin.hidden=t<ts[0]||t>=ts[L]
+ if(follow){let target=row.offsetTop-v.offsetTop+(i%4+f)/4*(row.offsetHeight+parseFloat(getComputedStyle(row).marginTop))-v.clientHeight*.44
+ v.scrollTop=Math.max(0,Math.min(target,row.offsetTop-v.offsetTop-3))}
+ bar.value=t;$('now').textContent=clock(t)
+}
+const metro=$('metro'),volume=$('volume'),beats=[],pending=new Set()
+let ctx,bus,nextBeat=0,raf=0
+function buildBeats(group){
+ for(let i=0;i<L;i++)
+  for(let j=0;j<data.n;j+=group){
+   const time=ts[i]+(ts[i+1]-ts[i])*j/data.n
+   if(time>=0)beats.push({time,strong:j===0})
+  }
+}
+buildBeats(document.querySelector('small').textContent.includes('6/8')?3:2)
+function resetClicks(pos){
+ for(const o of pending)o.stop()
+ pending.clear()
+ nextBeat=beats.findIndex(b=>b.time>=pos-.002)
+ if(nextBeat<0)nextBeat=beats.length
+}
+function enableAudio(){
+ if(!metro.checked)return
+ try{
+  if(!ctx){
+   ctx=new (window.AudioContext||window.webkitAudioContext)()
+   bus=ctx.createGain()
+   bus.connect(ctx.destination)
+  }
+  bus.gain.value=volume.value/100
+  if(ctx.state!=='running')ctx.resume()
+ }catch(e){metro.checked=false;volume.disabled=true;alert('当前浏览器无法启用节拍器')}
+}
+metro.onchange=()=>{volume.disabled=!metro.checked;resetClicks(t);enableAudio()}
+volume.oninput=()=>{if(bus)bus.gain.value=volume.value/100}
+function scheduleClicks(){
+ if(!metro.checked||!ctx||ctx.state!=='running'||(has&&(m.seeking||m.paused||m.readyState<3)))return
+ while(nextBeat<beats.length){
+  const b=beats[nextBeat],delta=(b.time-t)/Number(r.value)
+  if(delta>.08)break
+  nextBeat++
+  if(delta<-.055)continue
+  const start=ctx.currentTime+Math.max(0,delta),o=ctx.createOscillator(),env=ctx.createGain()
+  o.frequency.value=b.strong?1480:920
+  env.gain.setValueAtTime(b.strong?.68:.4,start)
+  env.gain.exponentialRampToValueAtTime(.0001,start+.055)
+  o.connect(env);env.connect(bus);pending.add(o)
+  o.onended=()=>{pending.delete(o);o.disconnect();env.disconnect()}
+  o.start(start);o.stop(start+.06)
+ }
+}
+function jump(x){t=Math.max(0,Math.min(total,x));resetClicks(t);if(has)m.currentTime=t;follow=true;draw()}
+function pause(){running=false;cancelAnimationFrame(raf);resetClicks(t);m.pause();btn.textContent='▶ 继续'}
+function frame(now){if(!running)return;t=has?m.currentTime:Math.min(total,t+(now-last)*r.value/1000);last=now;scheduleClicks();draw();if(t>=total){pause();btn.textContent='▶ 重播'}else raf=requestAnimationFrame(frame)}
+function toggle(){if(running)return pause();if(t>=total-.02)jump(0);follow=true;enableAudio();resetClicks(t);running=true;last=performance.now();btn.textContent='Ⅱ 暂停';if(has)m.play().catch(()=>{pause();$('hint').textContent='音频播放受限，请用 Safari 或 Chrome 打开'});raf=requestAnimationFrame(frame)}
+m.onended=()=>{pause();t=total;draw();btn.textContent='▶ 重播'}
+function speed(x){resetClicks(t);r.value=x;m.playbackRate=+r.value;$('speed').textContent=(+r.value).toFixed(2)+'×'}
+$('voice').onchange=e=>m.muted=!e.target.checked
+btn.onclick=toggle;$('reset').onclick=()=>{pause();jump(0);btn.textContent='▶ 开始'}
+bar.oninput=()=>jump(+bar.value);r.oninput=()=>speed(+r.value);$('minus').onclick=()=>speed(+r.value-.05);$('plus').onclick=()=>speed(+r.value+.05);$('speed').onclick=()=>speed(1)
+sel.onchange=()=>jump(ts[+sel.value])
+rows.forEach((row,k)=>row.onclick=e=>{let rect=row.getBoundingClientRect(),idx=Math.min(L-1,4*k+Math.min(3,Math.max(0,Math.floor(((e.clientX-rect.left)/rect.width*547-43)/124))));jump(ts[idx])})
+for(let ev of ['wheel','touchmove'])v.addEventListener(ev,()=>{if(running)pause();follow=false},{passive:true})
+window.onkeydown=e=>{if(e.target===sel)return;if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle()}else if(['ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();speed(+r.value+(e.code==='ArrowUp'?.05:-.05))}}
+window.onresize=draw;window.onload=draw;draw()
+</script></html>
